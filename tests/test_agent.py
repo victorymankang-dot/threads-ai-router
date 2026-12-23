@@ -255,25 +255,63 @@ def open_app():
     return AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
 
 
-@pytest.mark.parametrize("route,conf,action", [("NEWS_BRIEF", 0.9, "HANDLE"), ("HOT_TAKE", 0.3, "ESCALATE")])
-def test_app_screen(monkeypatch, tmp_path, route, conf, action):
-    monkeypatch.setattr(agent, "client", lambda: Fake(route, conf))
+def use_fake(monkeypatch, tmp_path, fake):
+    monkeypatch.setattr(agent, "client", lambda: fake)
     monkeypatch.setattr(agent, "QUEUE", tmp_path / "q.jsonl")
     monkeypatch.setattr(agent.build, "__defaults__", ("llm", agent.CONF_THRESHOLD, tmp_path / "q.jsonl"))
+
+
+def screen_text(at):
+    return "\n".join(e.value for kind in (at.markdown, at.text, at.caption, at.warning, at.info, at.subheader) for e in kind)
+
+
+@pytest.mark.parametrize("route,conf,action,color,cards", [
+    ("NEWS_BRIEF", 0.9, "HANDLE", "green", 2), ("TOOL_HOWTO", 0.9, "HANDLE", "green", 4),
+    ("HOT_TAKE", 0.9, "HANDLE", "green", 1), ("PROMO_CTA", 0.9, "HANDLE", "green", 2),
+    ("HOT_TAKE", 0.3, "ESCALATE", "orange", 0), ("OTHER", 0.9, "OUT_OF_SCOPE", "gray", 0)])
+def test_app_example_runs_in_one_click(monkeypatch, tmp_path, route, conf, action, color, cards):
+    draft = GOOD.get(route)
+    if route == "PROMO_CTA":
+        draft = draft | {"first_comment": "https://example.com/memo"}      # 예시 입력에 있는 링크
+    use_fake(monkeypatch, tmp_path, Fake(route, conf, drafts=[draft]))
     at = open_app()
-    at.button(key="ex_뉴스").click().run()
-    at.button(key="run").click().run()
+    at.button(key=f"ex_{route}").click().run()
     assert not at.exception and not at.error
-    assert [m.label for m in at.metric] == ["범주", "확신도", "처리 상태"]
-    assert at.metric[1].value == f"{conf:.2f}" and at.metric[2].value == action
-    assert len(at.code) == (2 if action == "HANDLE" else 0)
+    shown = screen_text(at)
+    assert f":{color}-badge[{action}" in shown and len(at.code) == cards
+    assert at.get("progress")[0].proto.value == round(conf * 100)
+    assert ("발행 차단" in shown) == (action != "HANDLE")
+    assert ("첫 댓글(CTA)" in shown) == (route == "PROMO_CTA")
+    if action == "HANDLE":
+        assert f"guides/{route.lower()}.md" in shown and "ms" in shown
+    if route == "NEWS_BRIEF":
+        assert "운영자 확인 메모" in shown and "출처 확인" in shown and "출처 확인" not in "".join(c.value for c in at.code)
+    if action == "ESCALATE":
+        assert "검수 대기 1건" in at.sidebar.expander[0].label
 
 
-def test_app_without_key_shows_error(monkeypatch):
+def test_app_blocks_draft_that_failed_verification(monkeypatch, tmp_path):
+    use_fake(monkeypatch, tmp_path, Fake("NEWS_BRIEF", drafts=[BAD, BAD]))
+    at = open_app()
+    at.button(key="ex_NEWS_BRIEF").click().run()
+    assert not at.exception and "발행 차단" in screen_text(at)
+    assert any("발행 금지" in e.label for e in at.expander)
+
+
+def test_app_error_clears_previous_result(monkeypatch, tmp_path):
+    use_fake(monkeypatch, tmp_path, Fake("HOT_TAKE"))
+    at = open_app()
+    at.button(key="ex_HOT_TAKE").click().run()
+    assert at.code
+
     def no_key():
         raise RuntimeError("OPENAI_API_KEY가 없습니다.")
     monkeypatch.setattr(agent, "client", no_key)
-    at = open_app()
-    at.button(key="ex_뉴스").click().run()
     at.button(key="run").click().run()
-    assert not at.exception and "OPENAI_API_KEY" in at.error[0].value
+    assert not at.exception and "OPENAI_API_KEY" in at.error[0].value and not at.code
+
+
+def test_app_empty_input_shows_guide():
+    at = open_app()
+    at.button(key="run").click().run()
+    assert not at.exception and "원재료를 입력" in at.info[0].value

@@ -1,8 +1,11 @@
-openai
-langgraph
-pydantic
-pandas
-scikit-learn
-streamlit
-python-dotenv
-pytest
+# 에이전트
+openai>=3.76.1,<4
+langgraph>=1.3.6,<2
+pydantic>=2.14.4,<3
+python-dotenv>=1.2.4,<2
+# 화면
+streamlit>=1.69.0,<2
+# 평가와 테스트
+pandas>=3.1.2,<4
+scikit-learn>=1.10.0,<2
+pytest>=9.2.0,<10

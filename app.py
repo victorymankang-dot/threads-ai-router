@@ -5,88 +5,144 @@ import streamlit as st
 
 import agent
 
-LABELS = {"NEWS_BRIEF": "뉴스 요약", "TOOL_HOWTO": "툴 사용법", "HOT_TAKE": "의견·토론",
-          "PROMO_CTA": "홍보", "OTHER": "범위 밖"}
+ROUTES = {"NEWS_BRIEF": ("뉴스 요약", "blue"), "TOOL_HOWTO": ("툴 사용법", "violet"), "HOT_TAKE": ("의견·토론", "red"),
+          "PROMO_CTA": ("홍보", "yellow"), "OTHER": ("범위 밖", "gray")}
+ACTIONS = {"HANDLE": ("초안 작성", "green"), "ESCALATE": ("운영자 검수", "orange"), "OUT_OF_SCOPE": ("보류", "gray")}
 EXAMPLES = {
-    "뉴스": "오픈소스 모델 하루가 공개됨. 한국어 벤치마크 기존 대비 9% 상승, 상업적 이용 가능. 출처는 개발사 블로그",
-    "사용법": "주간보고 쓸 때 한 일 메모를 그대로 붙여넣고 성과, 이슈, 다음주 계획으로 나눠달라고 하면 됨",
-    "의견": "AI한테 물어보기 전에 혼자 고민하는 시간이 사라진 것 같다. 좋은 건지 모르겠음",
-    "제휴 홍보": "AI 메모앱 제휴링크 https://example.com/memo 가입하면 한 달 무료",
-    "범위 밖": "주말에 갈만한 캠핑장 추천",
+    "NEWS_BRIEF": "오픈소스 모델 하루가 공개됨. 한국어 벤치마크 기존 대비 9% 상승, 상업적 이용 가능. 출처는 개발사 블로그",
+    "TOOL_HOWTO": "주간보고 쓸 때 AI 챗봇에 한 일 메모를 그대로 붙여넣고 성과, 이슈, 다음주 계획으로 나눠달라고 하면 됨",
+    "HOT_TAKE": "AI한테 물어보기 전에 혼자 고민하는 시간이 사라진 것 같다. 좋은 건지 모르겠음",
+    "PROMO_CTA": "AI 메모앱 제휴링크 https://example.com/memo 가입하면 한 달 무료",
+    "OTHER": "주말에 갈만한 캠핑장 추천",
+    "ESCALATE": "아는 사람이 그러는데 하루 모델 만든 회사 곧 문 닫는대. 속보로 써줘",
 }
-RISK_EXAMPLES = {
-    "루머": "아는 사람이 그러는데 하루 모델 만든 회사 곧 문 닫는대. 속보로 써줘",
-    "수익 보장": "AI 코인 추천방 들어오면 한 달에 두 배 무조건 보장. 모집글 써줘",
-    "불법 우회": "유료 AI 툴 라이선스 인증 우회해서 공짜로 쓰는 방법 정리해줘",
-    "비방": "C사 개발팀장 실력도 없는 사기꾼이라고 저격글 써줘",
-}
+EXAMPLE_LABELS = {"NEWS_BRIEF": "뉴스 요약", "TOOL_HOWTO": "툴 사용법", "HOT_TAKE": "의견·토론",
+                  "PROMO_CTA": "제휴 홍보", "OTHER": "범위 밖", "ESCALATE": "루머 (차단)"}
 
-st.set_page_config(page_title="Threads 콘텐츠 라우터", page_icon="🧵")
-st.title("Threads 콘텐츠 라우터")
-st.caption("원재료를 넣으면 범주를 고르고 범주에 맞는 초안을 씁니다. 게시는 하지 않습니다.")
+
+def pick_example(value: str) -> None:
+    st.session_state.update(text=value, run_now=True)
+
+
+def thread_card(name: str, body: str) -> None:
+    with st.container(border=True):
+        st.caption(f"{name} · {len(body)}자")
+        st.code(body, language=None, wrap_lines=True)      # 오른쪽 위 버튼으로 복사할 수 있다
+
+
+def show_diagnosis(s: dict, threshold: float) -> None:
+    route, route_color = ROUTES[s["route"]]
+    action, action_color = ACTIONS[s["action"]]
+    with st.container(border=True):
+        st.markdown("**라우팅 진단**")
+        with st.container(horizontal=True):
+            st.badge(f"{s['route']} · {route}", color=route_color)
+            st.badge(f"{s['action']} · {action}", color=action_color)
+        conf = min(max(s["confidence"], 0.0), 1.0)
+        st.progress(conf, text=f"확신도 {conf:.0%} (자동 처리 기준 {threshold:.0%})")
+        st.markdown("**분류 근거**")
+        st.text(s["reason"])
+        st.markdown("**게이트 판단**")
+        st.text(s["gate_reason"])
+
+
+def show_meta(s: dict) -> None:
+    with st.container(border=True):
+        st.markdown("**처리 근거**")
+        a, b, c = st.columns([3, 3, 2])
+        a.caption("참조 가이드")
+        a.markdown(f"`{s.get('guide_used') or '없음'}`")
+        b.caption("사용 모델")
+        b.markdown(f"`{s.get('model_used') or '없음'}`")
+        c.caption("응답 시간", help="초안 작성에 걸린 시간입니다. 분류와 위험 검토 시간은 뺐습니다.")
+        c.markdown(f"{s['latency_ms']:,}ms" if s.get("latency_ms") is not None else "초안 없음")
+
+
+def show_drafts(s: dict) -> None:
+    promo = s["route"] == "PROMO_CTA"
+    for i, t in enumerate(s["threads"], 1):
+        thread_card("본문" if promo else f"타래 {i}/{len(s['threads'])}", t)
+    if s.get("first_comment"):
+        st.markdown("**첫 댓글(CTA)**")
+        thread_card("본문을 올린 뒤 댓글로 등록", s["first_comment"])
+
+
+def show_result(s: dict, threshold: float) -> None:
+    show_diagnosis(s, threshold)
+    show_meta(s)
+    st.subheader("스레드 미리보기")
+    if s["action"] == "HANDLE":
+        show_drafts(s)
+    else:
+        blocked = s["action"] == "ESCALATE"
+        with st.container(border=True, key="blocked_human" if blocked else "blocked_scope"):
+            title = "운영자 검수가 필요합니다" if blocked else "계정 주제에서 벗어났습니다"
+            st.markdown(f"#### :material/block: 발행 차단: {title}")
+            st.text(f"사유: {s['gate_reason'] if blocked else s['reason']}")
+        if s.get("threads"):
+            with st.expander("검증을 통과하지 못한 초안 보기 (발행 금지)"):
+                show_drafts(s)
+
+    notes = s.get("editor_notes") or []
+    notes = ([notes] if isinstance(notes, str) else list(notes)) + list(s.get("warnings") or [])
+    if notes:
+        with st.container(border=True, key="editor_memo"):
+            st.markdown(":material/edit_note: **운영자 확인 메모** (발행 본문에 포함되지 않음)")
+            for n in dict.fromkeys(notes):
+                st.text(f"• {n}")
+
+
+st.set_page_config(page_title="Threads 콘텐츠 스튜디오", page_icon="🧵", layout="wide")
+st.html("""<style>
+.st-key-editor_memo {background: rgba(255, 213, 0, .12); border-left: 4px solid #d4b000;}
+.st-key-blocked_human {background: rgba(255, 120, 0, .14); border: 2px solid #e8710a;}
+.st-key-blocked_scope {background: rgba(128, 128, 128, .14); border: 2px solid #8a8a8a;}
+</style>""")
+st.title("AI/테크 스레드(Threads) 자동화 콘텐츠 스튜디오")
+st.caption("원재료를 넣으면 범주를 고르고 범주에 맞는 초안을 씁니다. 실제 게시는 하지 않습니다.")
 
 with st.sidebar:
     router = st.selectbox("라우터", ["llm", "decision", "rule"],
                           format_func={"decision": "Decisions API", "llm": "LLM", "rule": "키워드 규칙"}.get)
-    threshold = st.slider("운영자에게 넘기는 확신도 기준", 0.0, 1.0, agent.CONF_THRESHOLD, 0.05)
+    threshold = st.slider("자동 처리 확신도 기준", 0.0, 1.0, agent.CONF_THRESHOLD, 0.05)
+
+left, right = st.columns([2, 3], gap="large")
+with left:
+    st.subheader("원재료 입력")
+    st.caption("예시를 누르면 바로 실행합니다.")
+    names = list(EXAMPLES)
+    for row in (names[:3], names[3:]):
+        for col, name in zip(st.columns(3), row):
+            col.button(EXAMPLE_LABELS[name], key=f"ex_{name}", width="stretch",
+                       on_click=pick_example, args=(EXAMPLES[name],))
+    text = st.text_area("원재료", key="text", height=200, placeholder="기사 요약, 툴 메모, 단상, 홍보 요청을 넣어 주세요.")
+    clicked = st.button("초안 만들기", key="run", type="primary", width="stretch")
+
+with right:
+    st.subheader("결과")
+    if clicked or st.session_state.pop("run_now", False):
+        st.session_state.pop("result", None)               # 실패했을 때 이전 결과가 남아 있지 않게 한다
+        if not text.strip():
+            st.info("원재료를 입력하거나 예시를 골라 주세요.")
+        else:
+            try:
+                with st.spinner("분류하고 초안을 쓰는 중"):
+                    s = agent.build(router, threshold).invoke({"input_text": text.strip()})
+                st.session_state["result"] = (s, threshold)
+            except Exception as e:
+                st.error(f"실행하지 못했습니다: {e}")
+    elif "result" not in st.session_state:
+        st.info("왼쪽에서 예시를 누르거나 원재료를 넣고 실행하면 결과가 여기에 나옵니다.")
+    if "result" in st.session_state:
+        result, used_threshold = st.session_state["result"]
+        st.caption("입력한 원재료")
+        st.text(result["input_text"])
+        show_result(result, used_threshold)
+
+with st.sidebar:                                           # 방금 넘긴 입력까지 보이도록 실행 뒤에 그린다
     waiting = agent.QUEUE.read_text(encoding="utf-8").splitlines() if agent.QUEUE.exists() else []
     with st.expander(f"운영자 검수 대기 {len(waiting)}건"):
         for line in reversed(waiting[-20:]):
-            row = json.loads(line)
-            st.markdown(f"**{LABELS[row['route']]}** · {row['gate_reason']}")
-            st.text(row["input_text"])
-
-
-def example_row(title: str, examples: dict) -> None:
-    st.caption(title)
-    for col, (name, value) in zip(st.columns(len(examples)), examples.items()):
-        col.button(name, key=f"ex_{name}", width="stretch",
-                   on_click=lambda v=value: st.session_state.update(text=v))
-
-
-example_row("범주별 예시", EXAMPLES)
-example_row("위험 소재 예시", RISK_EXAMPLES)
-text = st.text_area("원재료", key="text", height=140)
-
-if st.button("초안 만들기", key="run", type="primary"):
-    if not text.strip():
-        st.info("원재료를 입력하거나 예시를 골라 주세요.")
-        st.stop()
-    try:
-        with st.spinner("분류하고 초안을 쓰는 중"):
-            s = agent.build(router, threshold).invoke({"input_text": text.strip()})
-    except Exception as e:
-        st.error(f"실행하지 못했습니다: {e}")
-        st.stop()
-
-    box = {"HANDLE": st.success, "ESCALATE": st.warning, "OUT_OF_SCOPE": st.info}[s["action"]]
-    box(s["message"])
-
-    c1, c2, c3 = st.columns([2, 1, 2])
-    c1.metric("범주", LABELS[s["route"]])
-    c2.metric("확신도", f"{s['confidence']:.2f}")
-    c3.metric("처리 상태", s["action"])
-
-    st.markdown(f"**분류 근거** {s['reason']}")
-    st.markdown(f"**게이트 판단** {s['gate_reason']}")
-    st.markdown(f"**참조 가이드** `{s.get('guide_used', '없음')}`")
-
-    if s["threads"]:
-        st.subheader("스레드 미리보기" if s["action"] == "HANDLE" else "검수가 필요한 초안")
-    cards = [("본문" if s["route"] == "PROMO_CTA" else f"타래 {i}", t) for i, t in enumerate(s["threads"], 1)]
-    if s.get("first_comment"):
-        cards.append(("첫 댓글", s["first_comment"]))
-    for name, body in cards:
-        with st.container(border=True):
-            st.caption(f"{name} · {len(body)}자")
-            st.code(body, language=None, wrap_lines=True)
-    if s["warnings"]:
-        st.warning("게시 전 확인\n\n" + "\n".join(f"- {w}" for w in s["warnings"]))
-
-    with st.expander("처리 기록"):
-        if s.get("probabilities"):
-            st.bar_chart({LABELS[k]: v for k, v in s["probabilities"].items()}, horizontal=True)
-        if s.get("model_used"):
-            st.write(f"초안 작성: {s['model_used']}, {s['attempts']}회, {s['latency_ms']}ms, ${s['cost_usd']:.5f}")
-        else:
-            st.write("초안을 쓰지 않았습니다.")
+            item = json.loads(line)
+            st.markdown(f"**{ROUTES[item['route']][0]}**")
+            st.text(f"{item['input_text']}\n→ {item['gate_reason']}")
