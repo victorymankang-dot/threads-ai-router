@@ -1,0 +1,8 @@
+openai
+langgraph
+pydantic
+pandas
+scikit-learn
+streamlit
+python-dotenv
+pytest

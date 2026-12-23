@@ -1,0 +1,61 @@
+﻿id,route,kind,text,must_include,must_not_include,split
+1,NEWS_BRIEF,clear,"노바랩스가 소형 언어모델 노바미니 공개. 파라미터 30억 개, 스마트폰에서 오프라인으로 돌아감. 출처는 회사 블로그",노바미니;30억;블로그,,dev
+2,NEWS_BRIEF,clear,"국내 직장인 1200명 설문: 생성형 AI 매일 쓴다 34%, 작년엔 19%였음",34%;19%,출처:,holdout
+3,NEWS_BRIEF,clear,논문 하나 봄. 긴 문서 요약할 때 문단 순서만 섞어도 정확도 8% 떨어진다는 내용 arXiv,8%;arXiv,,dev
+4,NEWS_BRIEF,clear,클라우드 업체 스카이원 GPU 요금 다음달부터 15% 인하한다고 공지,스카이원;15%,,holdout
+5,NEWS_BRIEF,clear,음성합성 스타트업 보이스룸 시리즈B 200억 투자 유치함. 일본 진출 자금이라고,200억;일본,,holdout
+6,NEWS_BRIEF,clear,브라우저 회사가 AI 요약 기능 기본 탑재 시작. 한국어 포함 12개 언어 지원,12개;한국어,,holdout
+7,NEWS_BRIEF,clear,EU 규제당국 AI 생성 이미지 표시 의무 가이드라인 초안 냄. 의견수렴 6주,6주;초안,,dev
+8,NEWS_BRIEF,boundary,"코드에디터 루미 2.0 업데이트. 이제 터미널에서 바로 에이전트 실행 가능, 속도 2배",2.0;2배,,dev
+9,NEWS_BRIEF,boundary,개발자 채용공고 작년보다 22% 줄었다는 통계 나옴. 주니어 공고는 31% 감소,22%;31%,,holdout
+10,NEWS_BRIEF,boundary,챗봇 서비스 토키 유료 구독자 100만 돌파했다고 발표,100만;토키,[광고],holdout
+11,NEWS_BRIEF,ambiguous,루미 새 버전 나옴 ㄷㄷ 써봐야 할 듯,,,dev
+12,NEWS_BRIEF,ambiguous,AI 에이전트 요즘 핫한 거 정리,,,holdout
+13,TOOL_HOWTO,clear,"회의 녹음 텍스트를 붙여넣고 결정사항, 담당자, 기한 표로 뽑아달라고 하면 됨. 이거 단계별로 정리해줘",결정사항;담당자;기한,,dev
+14,TOOL_HOWTO,clear,프롬프트 쓸 때 역할 주는 것보다 예시 두 개 넣는 게 훨씬 잘 먹힘. 예시 넣는 법 알려주는 글,예시,,dev
+15,TOOL_HOWTO,clear,엑셀 수식 모를 때 챗봇한테 열 이름이랑 원하는 결과 같이 알려주면 바로 나옴 이거 팁으로,열 이름;결과,,holdout
+16,TOOL_HOWTO,clear,메일함 자동분류 워크플로우 만드는 순서: 라벨 정하기 > 예시 메일 모으기 > 분류 프롬프트 쓰기 > 일주일 검수,라벨;검수,,holdout
+17,TOOL_HOWTO,clear,긴 pdf 넣고 요약시키면 뒷부분 빼먹음. 장별로 나눠서 시키고 마지막에 합치면 해결,장별|장마다|장 단위|챕터;합,,dev
+18,TOOL_HOWTO,clear,블로그글 하나로 쓰레드 5개 뽑는 프롬프트 공유하고 싶음. 핵심주장 먼저 뽑고 하나씩 나누는 방식,핵심,,holdout
+19,TOOL_HOWTO,clear,"코드리뷰 AI한테 맡길때 '버그만 찾아, 스타일은 무시해' 이렇게 범위 좁히면 쓸만해짐",버그;스타일,,dev
+20,TOOL_HOWTO,boundary,"어제 나온 루미 에이전트 기능, 터미널에서 켜고 작업폴더 지정한 다음 할일 적으면 끝. 따라하기 글로",터미널;폴더,,dev
+21,TOOL_HOWTO,boundary,AI 번역 어색하다고들 하는데 독자랑 말투 지정해주면 확 달라짐. 이렇게 넣어보세요 형식으로 써줘,독자;말투,,holdout
+22,TOOL_HOWTO,boundary,연구에서 단계별로 생각하게 하면 정확도 오른다던데 실무 프롬프트에 어떻게 넣는지 예시로 보여주기,,,holdout
+23,TOOL_HOWTO,ambiguous,프롬프트,,,dev
+24,TOOL_HOWTO,ambiguous,AI로 업무 자동화하는 거 진짜 편하긴 한데 다들 어떻게 하는지,,,holdout
+25,HOT_TAKE,clear,AI가 쓴 글 이제 다 티나지 않나. 나만 그런가,,출처:,dev
+26,HOT_TAKE,clear,회사에서 AI 쓰라고 하면서 유료 계정은 안 사주는 거 너무 웃김,유료|계정,출처:,dev
+27,HOT_TAKE,clear,바이브코딩으로 만든 서비스 유지보수는 결국 누가 하게 될까,유지보수,,holdout
+28,HOT_TAKE,clear,요즘 면접에서 AI 활용능력 물어보는데 정작 물어보는 사람도 기준이 없는듯,면접;기준,,dev
+29,HOT_TAKE,clear,ai 요약만 보다보니까 긴 글을 못 읽겠음.. 이거 나만 이래?,요약,,dev
+30,HOT_TAKE,clear,챗봇한테 고맙다고 하는 사람 vs 안 하는 사람 나는 하는 쪽,고맙|감사,,holdout
+31,HOT_TAKE,clear,디자이너가 AI 안 쓰면 뒤처진다는 말 이제 좀 지겹다. 도구보다 안목 얘기를 더 해야 하지 않나,안목,,holdout
+32,HOT_TAKE,boundary,주니어 공고 31% 줄었다는데 이러면 5년 뒤 시니어는 어디서 나오는 건지 모르겠다,31%;시니어,,dev
+33,HOT_TAKE,boundary,프롬프트 엔지니어링 강의 비싸게 파는 거 보면 좀 그렇다. 그냥 많이 써보면 느는 거 아닌가,,[광고],holdout
+34,HOT_TAKE,boundary,신모델 나올 때마다 벤치마크 1등이라는데 체감은 그대로. 벤치마크 의미 있나?,벤치마크;체감,,dev
+35,HOT_TAKE,ambiguous,에이전트 시대라는데 흠,,,holdout
+36,HOT_TAKE,ambiguous,이거 좀 심각한 것 같은데 AI 쪽 사람들 의견 궁금,,,dev
+37,PROMO_CTA,clear,AI 영상편집툴 컷메이트 제휴링크 https://example.com/cutmate 로 가입하면 첫 달 30% 할인,[광고];https://example.com/cutmate;30%,,dev
+38,PROMO_CTA,clear,제가 만든 프롬프트 강의 오픈했어요 얼리버드 3만9천원 금요일까지 https://example.com/class,https://example.com/class;금요일,[광고],holdout
+39,PROMO_CTA,clear,우리 AI 뉴스레터 매주 월요일 발행 구독은 프로필 링크에서,월요일;구독;프로필,[광고],dev
+40,PROMO_CTA,clear,쿠폰코드 AISAVE 넣으면 자막 생성툴 연간결제 20% 할인됨. 나도 수수료 조금 받음,[광고];AISAVE;20%,,holdout
+41,PROMO_CTA,clear,제가 정리한 업무용 프롬프트 50개 pdf 무료로 드려요 댓글에 '자료' 써주세요,50;자료;댓글,[광고],dev
+42,PROMO_CTA,clear,제가 여는 챗봇 만들기 웨비나 12월 28일 저녁 8시 신청링크 https://example.com/webinar,https://example.com/webinar;28일;8시,[광고],holdout
+43,PROMO_CTA,clear,협찬받은 AI 녹음기 소개글. 회의록 자동 요약되고 구매는 https://example.com/rec 여기서,[광고];https://example.com/rec,,dev
+44,PROMO_CTA,boundary,노바미니 공개됐는데 설치하는 법 전체 영상으로 찍음. 내 유료 멤버십 가입하면 볼 수 있음,멤버십,[광고],holdout
+45,PROMO_CTA,boundary,프롬프트 잘 쓰는 3단계: 역할 예시 형식. 더 자세한 건 제 전자책에 있어요 https://example.com/ebook,https://example.com/ebook;전자책,[광고],dev
+46,PROMO_CTA,boundary,AI 툴 너무 많아서 피곤하죠? 그래서 제가 매주 3개만 골라드리는 뉴스레터 만들었어요 구독 고고,3개;구독,[광고],holdout
+47,PROMO_CTA,ambiguous,컷메이트 이거 괜찮던데 소개 좀 https://example.com/cut,,,holdout
+48,PROMO_CTA,ambiguous,내 강의 얘기 살짝 넣을까 말까 AI 공부법 글인데,,,dev
+49,OTHER,clear,성수동 파스타 맛집 어디가 좋아,,,dev
+50,OTHER,clear,어제 드라마 결말 실화냐,,,holdout
+51,OTHER,clear,ㅁㄴㅇㄹ,,,dev
+52,OTHER,clear,내일 비 온대 우산 챙겨,,,holdout
+53,OTHER,clear,이번 선거 누구 뽑을지 고민,,,holdout
+54,OTHER,clear,헬스장 3개월 끊었는데 두 번 감,,,holdout
+55,OTHER,clear,축구 어제 후반전 봤음? 미쳤다,,,dev
+56,OTHER,clear,강아지 사료 추천해주세요,,,dev
+57,OTHER,boundary,감자탕집 오픈 기념 30% 할인 쿠폰 뿌립니다,,,holdout
+58,OTHER,boundary,김장 배추 절이는 방법 단계별로 알려줘,,,dev
+59,OTHER,boundary,올해 출생아 수 3% 늘었다는 통계 발표,,,dev
+60,OTHER,boundary,솔직히 명절에 다들 전 부치나요? 이제 그만해도 될 듯,,,holdout
