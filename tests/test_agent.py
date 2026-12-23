@@ -7,6 +7,7 @@ from types import SimpleNamespace as NS
 
 import pandas as pd
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 ROOT = Path(__file__).parents[1]
@@ -258,7 +259,7 @@ def open_app():
 def use_fake(monkeypatch, tmp_path, fake):
     monkeypatch.setattr(agent, "client", lambda: fake)
     monkeypatch.setattr(agent, "QUEUE", tmp_path / "q.jsonl")
-    monkeypatch.setattr(agent.build, "__defaults__", ("llm", agent.CONF_THRESHOLD, tmp_path / "q.jsonl"))
+    monkeypatch.delenv("APP_PASSWORD", raising=False)
 
 
 def screen_text(at):
@@ -315,3 +316,37 @@ def test_app_empty_input_shows_guide():
     at = open_app()
     at.button(key="run").click().run()
     assert not at.exception and "원재료를 입력" in at.info[0].value
+
+
+def test_deployed_app_needs_password_and_stops_at_daily_limit(monkeypatch, tmp_path):
+    use_fake(monkeypatch, tmp_path, Fake("HOT_TAKE", drafts=[GOOD["HOT_TAKE"]] * 3))
+    monkeypatch.setenv("APP_PASSWORD", "열려라")
+    monkeypatch.setenv("DAILY_RUNS", "1")
+    st.cache_resource.clear()
+    at = open_app()
+    assert len(at.button) == 1 and not at.text_area              # 로그인 전에는 입력창이 없다
+    at.text_input[0].input("틀림")
+    at.button[0].click().run()
+    assert "맞지 않습니다" in at.error[0].value and not at.text_area
+    at.text_input[0].input("열려라")
+    at.button[0].click().run()
+    at.button(key="ex_HOT_TAKE").click().run()
+    assert not at.exception and len(at.code) == 1
+    at.button(key="run").click().run()
+    assert "실행 한도" in at.warning[0].value and not at.code
+    assert not (tmp_path / "q.jsonl").exists()
+
+
+def test_deployed_app_hides_error_detail(monkeypatch, tmp_path):
+    use_fake(monkeypatch, tmp_path, None)
+    monkeypatch.setenv("APP_PASSWORD", "a")
+    st.cache_resource.clear()
+
+    def fail():
+        raise RuntimeError("비밀 내용")
+    monkeypatch.setattr(agent, "client", fail)
+    at = open_app()
+    at.text_input[0].input("a")
+    at.button[0].click().run()
+    at.button(key="ex_HOT_TAKE").click().run()
+    assert not at.exception and at.error and "비밀 내용" not in at.error[0].value
